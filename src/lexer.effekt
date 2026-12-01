@@ -1,0 +1,94 @@
+module src/lexer
+
+import src/token
+
+import effekt
+import set
+import test
+
+
+// canonical keywords, if match has less keywords than this 
+//  error => not implemented
+// if lex has more keywords than this
+//  => hopefully catched later or never used as not in spec
+val keywords: List[String] = [
+  "local", "const", "and", "or", "if", "then", "function", 
+  "return", "end", "nil", "false", "true", "break", "do", "while", "for"
+]
+
+def lex(text: String): Unit / emit[String] = {
+
+}
+
+def lex{charStream: () => Unit / next[Char] }: Unit / emit[Token] = {
+  var buffer: String = ""
+
+  //effekt::loop {
+  //  charStream()
+      /*resume {
+          
+
+          if (endsWith(buffer, " ")) 
+            do stop()
+
+        ""
+      }
+    }*/
+    //buffer = buffer ++ toString(do next[Char]())
+
+  //}
+
+  buffer match {
+    // check for keywords
+    case "local"    => do emit(Token("keyword", buffer))
+    case "const"    => do emit(Token("keyword", buffer))
+    case "and"      => do emit(Token("keyword", buffer))
+    case "or"       => do emit(Token("keyword", buffer))
+    case "if"       => do emit(Token("keyword", buffer))
+    case "then"     => do emit(Token("keyword", buffer))
+    case "function" => do emit(Token("keyword", buffer))
+    case "return"   => do emit(Token("keyword", buffer))
+    case "end"      => do emit(Token("keyword", buffer))
+    case "nil"      => do emit(Token("keyword", buffer))
+    case "false"    => do emit(Token("keyword", buffer))
+    case "true"     => do emit(Token("keyword", buffer))
+    case "break"    => do emit(Token("keyword", buffer))
+    case "do"       => do emit(Token("keyword", buffer))
+    case "while"    => do emit(Token("keyword", buffer))
+    case "for"      => do emit(Token("keyword", buffer))
+
+    // check for signs
+    case "==" => do emit(Token("sign", buffer))
+    case "~=" => do emit(Token("sign", buffer))
+    case "=<" => do emit(Token("sign", buffer))
+    case "=>" => do emit(Token("sign", buffer))
+    case "!"  => do emit(Token("sign", buffer))
+    case "="  => do emit(Token("sign", buffer))
+    case "."  => do emit(Token("sign", buffer))
+    case ","  => do emit(Token("sign", buffer))
+    case ":"  => do emit(Token("sign", buffer))
+    case ";"  => do emit(Token("sign", buffer))
+    case "\"" => do emit(Token("sign", buffer))
+    case "'"  => do emit(Token("sign", buffer))
+    case "["  => do emit(Token("sign", buffer))
+    case "]"  => do emit(Token("sign", buffer))
+    case "("  => do emit(Token("sign", buffer))
+    case ")"  => do emit(Token("sign", buffer))
+    case "{"  => do emit(Token("sign", buffer))
+    case "}"  => do emit(Token("sign", buffer))
+
+    // anything else is a literal
+    case _      => do emit(Token("literal", buffer))
+  }
+}
+
+def lexTest() = suite("tests") {
+  test("Keyword check") {
+    keywords.foreach{keyword => 
+      try { lex(keyword) } 
+      with emit[Token] {
+        (token) => assert(token.typ, "keyword")
+      }
+    }
+  }
+}
