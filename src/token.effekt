@@ -1,0 +1,3 @@
+module src/token
+
+record Token(typ: String, value: String)
