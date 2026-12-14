@@ -16,8 +16,26 @@ val keywords: List[String] = [
   "return", "end", "nil", "false", "true", "break", "do", "while", "for"
 ]
 
-def lex(text: String): Unit / emit[String] = {
+/*
+  wrapper for lex with char stream
+  used to test text directly without a filestream
+*/
+def lex(text: String){driver: () => Unit / next[Token]}: Unit = {
+  var index = 0
 
+  try {
+    lex{ driver() }
+  } with next[Char] {
+    () => resume {
+      if (index < text.length) {
+        val ch = text.unsafeCharAt(index)
+        index = index + 1
+        ch
+      } else {
+        do stop()
+      }
+    }
+  }
 }
 
 def lex{driver: () => Unit / next[Token] }: Unit / {next[Char]} = {
@@ -94,6 +112,25 @@ def lex{driver: () => Unit / next[Token] }: Unit / {next[Char]} = {
       }
     }
   }
+}
+
+/*
+  Helper function to print all tokens directly
+*/
+def printTokens(): Unit / next[Token] = {
+  loop{ println(do next()) }
+}
+
+
+/*
+  Helper function to get all tokens in a list
+  (used for testing)
+*/
+def getTokens(): List[Token] / next[Token] = {
+  var result: List[Token] = []
+  loop{ result = result ++ [do next()] }
+
+  result
 }
 
 def lexTest() = suite("tests") {
