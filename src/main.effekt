@@ -3,7 +3,7 @@ module main // must be named same as the file!
 import src/lib
 
 import src/lexer
-import src/parser
+//import src/parser
 //import src/eval
 
 import src/token
