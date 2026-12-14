@@ -2,4 +2,106 @@ module main // must be named same as the file!
 
 import src/lib
 
-def main(): Unit = println(helloWorld())
+import src/lexer
+import src/parser
+//import src/eval
+
+import src/token
+
+import map
+
+import args
+import io/error
+import io/filesystem
+
+val version = "0.0.1"
+
+val testFile = "local x = 2" ++
+    "x = (function() return(2) end)()" ++
+    "print('testing', y)"
+
+def help() = {
+    println("usage: moendle [options] [script [args]]")
+    println("\t -e line \t execute string 'line'")
+    println("\t -i \t start repl (interactive mode)")
+}
+
+def parseArg(arg: String) = { 
+    if (startsWith(arg, "-"))
+        println(substring(arg, 1))
+
+}
+
+def parseArgs(args: List[String]) = <>
+    //args.foreach{
+
+    //}
+
+effect argParser(flag: String, value:String ): Unit
+
+
+def main(): Unit = {
+  
+  on[IOError].panic {
+    readFileUTF8("demos/simpleExpressions.lua") {
+      lex{
+        printTokens
+      }
+    }
+  }
+
+  lex("local w = 2"){
+    printTokens
+  }
+
+    /*lex("local w = 5"){
+    parse()
+    }*/
+
+
+    //-e string    => execute(str)
+    //-i           => repl()
+    //-v           => println($"moendle version: " + version)
+
+    //
+    /*try {
+        commandLineArgs().foreach{arg => {
+           
+
+            //if (startsWith(arg, "-")) {
+                // clearly argument is a flag
+            //    do argParser(split)
+            //}
+
+            println(arg)
+        }}
+    } with argParser {
+        (flag, value) => {
+        println(flag)
+        println(value)
+        }
+        //flag match {
+            //case "e" => execute()
+        //    case _ => help()
+        //}
+    }*/
+    
+
+    
+    //try {
+        //lex("function f(a) print(a ~= 2) end; f(8)")
+        /*with on[IOError].panic
+        readFileUTF8("demos/simpleExpressions.lua") {
+            loop {
+                val c = do next[Char]()
+            }
+
+            do emit("1")
+        }*/
+
+
+    //} with emit[Token] {
+    //    (token) => println("type: " ++ token.typ ++ " value: " ++ token.value)
+    //}
+
+}
