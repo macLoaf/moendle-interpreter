@@ -134,11 +134,12 @@ def getTokens(): List[Token] / next[Token] = {
 }
 
 def lexTest() = suite("tests") {
-  test("Keyword check") {
-    keywords.foreach{keyword => 
-      try { lex(keyword) } 
-      with emit[Token] {
-        (token) => assert(token.typ, "keyword")
+  // checks if all intended keywords are used in lexer
+  test("All Keywords used") {
+    keywords.foreach{ keyword => 
+      with lex(keyword)
+      getTokens().foreach{ token => 
+        assertEqual(token, Keyword(keyword))
       }
     }
   }
