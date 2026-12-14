@@ -1,3 +1,8 @@
 module src/token
 
-record Token(typ: String, value: String)
+type Token{
+  Keyword     (value: String)
+  Identifier  (value: String)
+  Literal     (value: String)
+  Operator    (value: String)
+}
