@@ -20,65 +20,79 @@ def lex(text: String): Unit / emit[String] = {
 
 }
 
-def lex{charStream: () => Unit / next[Char] }: Unit / emit[Token] = {
-  var buffer: String = ""
+def lex{driver: () => Unit / next[Token] }: Unit / {next[Char]} = {
+  try {
+    // call parser
+    driver()
 
-  //effekt::loop {
-  //  charStream()
-      /*resume {
-          
-
-          if (endsWith(buffer, " ")) 
-            do stop()
-
-        ""
+  } with next[Token] {
+    // handle tokens requested by parser
+    
+    // stores current string extracted from char stream
+    // does not need to be flushed as only exists in a token pull operation
+    // (char stream is persistent over driver calls)
+    var buffer: String = ""
+    
+    // fill buffer until a delimiter is reached (pull next token)
+    loop {
+      if (endsWith(buffer, " ")) {
+        // remove delimiter from buffer
+        buffer = buffer.substring(0, buffer.length - 1)
+        do stop()
       }
-    }*/
-    //buffer = buffer ++ toString(do next[Char]())
 
-  //}
+      // add next character to buffer
+      buffer = buffer ++ toString(do next[Char]())
+    }
 
-  buffer match {
-    // check for keywords
-    case "local"    => do emit(Token("keyword", buffer))
-    case "const"    => do emit(Token("keyword", buffer))
-    case "and"      => do emit(Token("keyword", buffer))
-    case "or"       => do emit(Token("keyword", buffer))
-    case "if"       => do emit(Token("keyword", buffer))
-    case "then"     => do emit(Token("keyword", buffer))
-    case "function" => do emit(Token("keyword", buffer))
-    case "return"   => do emit(Token("keyword", buffer))
-    case "end"      => do emit(Token("keyword", buffer))
-    case "nil"      => do emit(Token("keyword", buffer))
-    case "false"    => do emit(Token("keyword", buffer))
-    case "true"     => do emit(Token("keyword", buffer))
-    case "break"    => do emit(Token("keyword", buffer))
-    case "do"       => do emit(Token("keyword", buffer))
-    case "while"    => do emit(Token("keyword", buffer))
-    case "for"      => do emit(Token("keyword", buffer))
+    resume {
+      buffer match {
 
-    // check for signs
-    case "==" => do emit(Token("sign", buffer))
-    case "~=" => do emit(Token("sign", buffer))
-    case "=<" => do emit(Token("sign", buffer))
-    case "=>" => do emit(Token("sign", buffer))
-    case "!"  => do emit(Token("sign", buffer))
-    case "="  => do emit(Token("sign", buffer))
-    case "."  => do emit(Token("sign", buffer))
-    case ","  => do emit(Token("sign", buffer))
-    case ":"  => do emit(Token("sign", buffer))
-    case ";"  => do emit(Token("sign", buffer))
-    case "\"" => do emit(Token("sign", buffer))
-    case "'"  => do emit(Token("sign", buffer))
-    case "["  => do emit(Token("sign", buffer))
-    case "]"  => do emit(Token("sign", buffer))
-    case "("  => do emit(Token("sign", buffer))
-    case ")"  => do emit(Token("sign", buffer))
-    case "{"  => do emit(Token("sign", buffer))
-    case "}"  => do emit(Token("sign", buffer))
+        // check for keywords
+        case "local"    => Keyword(buffer)
+        case "const"    => Keyword(buffer)
+        case "and"      => Keyword(buffer)
+        case "or"       => Keyword(buffer)
+        case "if"       => Keyword(buffer)
+        case "then"     => Keyword(buffer)
+        case "function" => Keyword(buffer)
+        case "return"   => Keyword(buffer)
+        case "end"      => Keyword(buffer)
+        case "nil"      => Keyword(buffer)
+        case "false"    => Keyword(buffer)
+        case "true"     => Keyword(buffer)
+        case "break"    => Keyword(buffer)
+        case "do"       => Keyword(buffer)
+        case "while"    => Keyword(buffer)
+        case "for"      => Keyword(buffer)
 
-    // anything else is a literal
-    case _      => do emit(Token("literal", buffer))
+        // check for operators
+        case "==" => Operator(buffer)
+        case "~=" => Operator(buffer)
+        case "=<" => Operator(buffer)
+        case "=>" => Operator(buffer)
+        case "!"  => Operator(buffer)
+        case "="  => Operator(buffer)
+        case "."  => Operator(buffer)
+        case ","  => Operator(buffer)
+        case ":"  => Operator(buffer)
+        case ";"  => Operator(buffer)
+        case "\"" => Operator(buffer)
+        case "'"  => Operator(buffer)
+        case "["  => Operator(buffer)
+        case "]"  => Operator(buffer)
+        case "("  => Operator(buffer)
+        case ")"  => Operator(buffer)
+        case "{"  => Operator(buffer)
+        case "}"  => Operator(buffer)
+
+        // buffer empty (no next Token!)
+        case "" => do stop()
+
+        // anything else is a literal
+        case _      => Identifier(buffer)
+      }
+    }
   }
 }
 
