@@ -1,0 +1,254 @@
+module src/interpreter
+
+import src/tree
+
+import map
+import exception
+
+
+  // print implementation:
+/*val ext_funcList: List[(String, (List[String]) => Unit at {io})] = [
+  // lua print function
+  ("print", box {(args) => 
+    args.foreach{arg => print(arg)}
+    println("")
+  })
+]*/
+
+
+record TASSIGN(name: String, expr: EXPRESSION)
+
+// Adding Entries in a constructed table
+record TARG(expr:   Option[EXPRESSION], 
+            assign: Option[STAT],
+            tass:   Option[TASSIGN])
+
+type EXPRESSION {
+  BOOL(value: Bool)
+  NUMERALI(value: Int)
+  NUMERALF(value: Double)
+  STRING(value: String)
+  VAR(name: String)
+  CALL(callable: EXPRESSION, args: List[EXPRESSION])
+  UNOP(op: String, expr: EXPRESSION)
+  BINOP(op: String, left: EXPRESSION, right: EXPRESSION)
+  FUNC()
+  FIELD(table: EXPRESSION, index: EXPRESSION)
+  TABLE()
+}
+
+type STAT {
+  ASSIGN(name: String, expr: EXPRESSION)
+  ASSIGNLIST(nameXS: List[String], exprXS: List[EXPRESSION])
+  LASSIGN(name: String, expr: Option[EXPRESSION])
+  LASSIGNLIST(nameXS: List[String], exprXS: List[EXPRESSION])
+  IF(cond: EXPRESSION, true_case: List[STAT], else_case: List[STAT])
+  WHILE(cond: EXPRESSION, stats: List[STAT])
+  FOR(varname: String, start: EXPRESSION, last: EXPRESSION, step: Option[EXPRESSION], doBlock: List[STAT])
+  DO(stats: List[STAT])
+  RET(expr: EXPRESSION)
+  CALL(callable: EXPRESSION, args: List[EXPRESSION])
+}
+
+record BLOCK(stats: List[STAT])
+
+/*
+  resolve Expression to boolean value
+*/
+def boolExpr(expr: EXPRESSION): Bool = {
+  expr match {
+    // self-explanatory
+    case BOOL(true) => true
+
+    // anything positive is true
+    case NUMERALI(i) => i > 0
+    case NUMERALF(f) => f > 0.0
+
+    // everything else: nil etc. is false
+    case _ => false
+  }
+}
+
+// resolve evalExpr to number,
+// if not possible throw Exception
+def numExpr(expr: EXPRESSION): Double / Exception[RuntimeError] = {
+  evalExpr(expr) match {
+    case Some(NUMERALI(value)) => toDouble(value)
+    case Some(NUMERALF(value)) => value
+    case _ => do raise(RuntimeError(), "Expected a Number here!")
+  }
+}
+
+def evalExpr(expr: EXPRESSION): Option[EXPRESSION] / Exception[RuntimeError] = {
+  expr match {
+    case VAR(name) => {
+      None()
+    }
+    case BINOP(op, left, right) => {
+      // first resolve left (if immediate value => pick stdlib operator, else call entry in meta table)
+      evalExpr(left)
+    }
+    case FIELD(table, index) => {
+      None()
+    }
+    case _ => do raise(RuntimeError(), "Error: could not resolve expression")
+  }
+}
+
+// wrapper for handling statement blocks in eval
+def eval(stats: List[STAT]): Unit / Exception[RuntimeError] = {
+  stats match {
+    case Cons(stat, tail) => eval(stat); eval(tail)
+    case Nil() => ()
+  }
+}
+
+def eval(stat: STAT): Unit / Exception[RuntimeError] = {
+  stat match {
+    case LASSIGN(name, expr) => {
+
+    }
+    case IF(cond, true_case, else_case) => {
+      if (boolExpr(cond))
+        eval(true_case)
+      else
+        eval(else_case)
+    }
+    case WHILE(cond, stats) => {
+      loop{
+        // only stop if boolExpr is false
+        if (boolExpr(cond) is false) 
+          do stop()
+
+        // repeateadly evaluate stats
+        eval(stats)
+      }
+        
+    }
+    // evaluate a numeric for-loop
+    case FOR(varname, begin, end, step, stats) => {
+      do raise(RuntimeError(), "for not implemented!")
+      // prepare loop condition
+      evalExpr(begin)
+      evalExpr(end)
+      val fixed_step = if (step is Some(step_expr)) numExpr(step_expr) else 1.0
+
+      //if (step is Some(stepExpr)) evalExpr(stepExpr)
+
+      val cond = {
+        // lookup(varname)
+      }
+
+      // use loop instead of each, as negative and/or float values can be used 
+      // for: begin, end, and count
+      loop{
+        //if (boolExpr())
+        
+      }
+
+      ()
+    }
+    // TODO: evaluate a generic for-loop
+    /*case FOR_GEN(varname, begin, end, step, stats) {
+
+    }*/
+    case RET(expr) => evalExpr(expr); ()
+    case _ => do raise(RuntimeError(), "Error: could not resolve statement")
+  }
+}
+
+record Chunk()
+record Tree(file_unit: String, chunk: Chunk)
+
+def interpret(): Unit / {next[Tree], stop} = {
+  do next() match {
+    //case ASSIGN(name, value) => ()
+    //case LASSIGN(name, value) => ()
+    //case LAMBDA() => ()
+    //case LLAMBDA() => ()
+    case _ => // error: unhandled Chunk
+  }
+}
+
+def interpretB(block: BLOCK): Unit = {
+  try {
+  block.stats match {
+    case Cons(stat, tail) => {
+      eval(stat)
+      interpretB(BLOCK(tail))
+    }
+    case Nil() => ()
+  }} with Exception[RuntimeError] {
+    def raise(err, msg) = println(msg)
+  }
+}
+
+def interpreter(): Unit = {
+  /*eval(
+    RET(
+      BINOP("+",
+        BINOP("or", 
+              FIELD(VAR("j"), 
+              BINOP("-", 
+                    VAR("i"), 
+                    NUMERALI(1)
+              )
+           ), 
+           NUMERALI(0)
+        ),
+        VAR("w")
+      )
+    )
+  )*/
+  /*interpretB(BLOCK([
+    LASSIGN("w", Some(NUMERALI(5))),
+    DO([
+      ASSIGN("j", TABLE()),
+      LASSIGN("w", Some(NUMERALI(7))),
+      FOR("i", NUMERALI(1), NUMERALI(5), None(),
+        [
+          ASSIGN(FIELD("j", "i"), 
+                 CALL(
+                  FUNCTION([],
+                    [
+                      LASSIGN("w", Some(BINOP("+", VAR("w"), VAR("i")))),
+                      RET(
+                        BINOP("+", 
+                              BINOP("or",
+                                    FIELD("")
+                              ),
+                              VAR("w")
+                        )
+                      )
+                    ]
+                  )
+                  return (j[i - 1] or 0) + w 
+                end),
+                  []
+                 ))
+        ]
+      )
+    ])
+  ]))*/
+
+  interpretB(BLOCK([
+    LASSIGN("k", Some(NUMERALI(5))),
+    FOR("i", NUMERALI(1), NUMERALI(2), None(), [
+      CALL(VAR("print"), [
+        VAR("i"), VAR("k")
+      ])
+    ])
+  ]))
+
+  /*try {
+    interpret() 
+  } with next[Tree] {
+    () => resume {
+      Tree("main.lua", Chunk())
+    }
+  } with stop {
+    () => 
+      //missing parts? => error in parser!
+    
+  }*/
+}
